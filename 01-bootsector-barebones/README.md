@@ -60,3 +60,58 @@ I know you're anxious to try it out (I am!), so let's do it:
 You will see a window open which says "Booting from Hard Disk..." and
 nothing else. When was the last time you were so excited to see an infinite
 loop? ;-)
+
+> from chatGPT
+你可能需要事先通过 Google 了解的概念：汇编器（assembler）、BIOS
+
+目标：创建一个会被 BIOS 识别为可引导磁盘的文件
+
+这非常令人兴奋，我们将要创建属于自己的引导扇区（boot sector）！
+
+原理（Theory）
+
+当计算机启动时，BIOS 并不知道如何加载操作系统，因此它会把这个任务交给引导扇区。因此，引导扇区必须被放置在一个已知的、标准的位置。这个位置就是磁盘的第一个扇区（柱面 0、磁头 0、扇区 0），其大小为 512 字节。
+
+为了确认“磁盘是可引导的”，BIOS 会检查所谓的引导扇区的 第 511 和第 512 个字节，它们必须是 0xAA55。
+
+下面是最简单的引导扇区：
+
+e9 fd ff 00 00 00 00 00 00 00 00 00 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+[ 后面还有 29 行，每行 16 个 0 字节 ]
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 55 aa
+
+
+它基本上全是 0，结尾是一个 16 位的值 0xAA55（注意字节序，x86 是小端序）。
+前三个字节执行了一条无限跳转指令。
+
+最简单的引导扇区（Simplest boot sector ever）
+
+你可以使用二进制编辑器直接写出上述 512 个字节，或者编写一段非常简单的汇编代码：
+
+; 无限循环（e9 fd ff）
+loop:
+    jmp loop 
+
+; 用 0 填充，直到总大小达到 510 字节
+times 510-($-$$) db 0
+; 魔数
+dw 0xaa55 
+
+
+编译方式如下：
+
+nasm -f bin boot_sect_simple.asm -o boot_sect_simple.bin
+
+OSX 警告：如果这里报错，请重新阅读第 00 章
+
+我知道你已经迫不及待想要试一试了（我也是！），那我们开始吧：
+
+qemu boot_sect_simple.bin
+
+在某些系统上，你可能需要运行
+qemu-system-x86_64 boot_sect_simple.bin
+如果出现 SDL 错误，可以尝试添加 --nographic 和/或 --curses 参数。
+
+你会看到一个窗口弹出，上面写着 “Booting from Hard Disk...”，然后什么也不会发生。
+你上一次因为看到一个无限循环而如此兴奋，是什么时候呢？😉 
